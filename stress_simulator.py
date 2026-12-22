@@ -123,7 +123,7 @@ def simulated_stressed_zscore(row,scenario, n_simulations):
     
     # Apply shock to base financial metrics
     stressed_revenue = row["revenue"] * (1 + revenue_shocks)
-    stressed_ebit = row["ebit"] * (1 + revenue_shocks) * (1 - cost_shocks)
+    stressed_ebit = (1 + revenue_shocks) * (row["ebit"] - cost_shocks * (row["revenue"] - row["ebit"]))
     stressed_assets = row["total_assets"] * (1 + asset_shocks)
     stressed_working_capital = row["working_capital"] * (1 + revenue_shocks)
 

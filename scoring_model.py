@@ -18,7 +18,7 @@ TICKERS = ["BA", "F", "GE", "MMM", "CAT"]
 
 WEIGHTS = {
     "altman": 0.40,
-    "profitability": 0.35,
+    "profitability": 0.25,
     "liquidity": 0.20,
     "efficiency": 0.15
 }
@@ -83,7 +83,7 @@ def calculate_extended_metrics():
             ON i.ticker = b.ticker
             AND i.year = b.year
         JOIN cash_flow c
-            ON i.ticker = b.ticker
+            ON i.ticker = c.ticker
             AND i.year = c.year
         JOIN z_scores z
             ON i.ticker = z.ticker
@@ -142,8 +142,8 @@ def calculate_composite_scores(df):
     )
     df["efficiency_score"]=(
         normalize_score(df["asset_turnover"], higher_is_better=True) * 0.6 +
-        normalize_score(df["debt_to_equity"], higher_is_better=False * 0.4)
-    )
+        normalize_score(df["debt_to_equity"], higher_is_better=False) * 0.4)
+
     
     # Calculate weighted composite score
     df["composite_score"] = (
