@@ -129,7 +129,7 @@ def pull_and_store_data():
                 year = col.year
                 
                 # Income Statement
-                revenue = safe_value(safe_get(income_stmt, "Total Revenue"),col)
+                revenue = safe_value(safe_get(income_stmt, "Total Revenue"), col) or safe_value(safe_get(income_stmt, "Operating Revenue"), col)
                 gross_profit = safe_value(safe_get(income_stmt, "Gross Profit"),col)
                 ebit = safe_value(safe_get(income_stmt, "EBIT"), col)
                 net_income = safe_value(safe_get(income_stmt, "Net Income"), col)
