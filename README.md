@@ -3,9 +3,9 @@
 This project builds a quantitative credit risk model from scratch 
 using real financial statement data for five manufacturing companies. 
 It implements the Altman Z-Score model, extends it with additional 
-financial metrics, converts outputs to distress probabilities using 
+financial metrics, converts outputs to distress scores using a 
 logistic transformation, runs Monte Carlo macro stress simulations, 
-and validates findings through a complete visualization suite. 
+and visualizes findings through a complete visualization suite. 
 
 ---
 
@@ -13,8 +13,8 @@ and validates findings through a complete visualization suite.
 
 The Altman Z-Score was developed and validated specifically on 
 manufacturing firms. Using Boeing (BA), Ford (F), General Electric 
-(GE), 3M (MMM), and Caterpillar (CAT) means every result is 
-methodologically defensible.
+(GE), 3M (MMM), and Caterpillar (CAT) means the model is being used on the 
+kind of firm it was designed for.
 
 These five companies also span a genuine spectrum of financial health, 
 from Ford deep in distress territory to Caterpillar firmly in the 
@@ -51,10 +51,10 @@ python main.py
 
 ## Visualizations
 
-### Altman Z-Score Timeline (2021-2025)
+### Altman Z-Score Timeline (2022-2025)
 ![Z-Score Timeline](charts/1_zscore_timeline.png)
 
-### Distress Probability Heatmap
+### Distress Score Heatmap
 ![Distress Heatmap](charts/2_distress_heatmap.png)
 
 ### Composite Score Radar Chart
@@ -96,10 +96,10 @@ Profitability:     25% weight  (net profit margin, ROA)
 Liquidity:         20% weight  (current ratio, FCF margin)
 Efficiency:        15% weight  (asset turnover, debt-to-equity)
 
-### 3. Distress Probability — Logistic Transformation
+### 3. Distress Score — Logistic Transformation
 
-Converts the composite health score to a distress probability
-using a logistic function:
+Converts the composite health score to a distress score
+(not a calibrated probability) using a logistic function:
 P(distress) = 1 / (1 + e^(0.1 × (score - 50))) × 100
 This produces a smooth S-curve where high composite scores
 map to low distress probabilities and vice versa.
@@ -107,7 +107,9 @@ map to low distress probabilities and vice versa.
 ### 4. Monte Carlo Stress Simulation
 
 For each of three macro scenarios, draws 10,000 random shock
-values from normal distributions parameterized by historical
+values from normal distributions.
+Operating costs move with revenue before the cost shock applies.
+parameterized by historical
 crisis magnitudes, applies them to each company's financial
 metrics, and recalculates the Altman Z-Score for each
 simulation. Reports the median (P50), severe (P5), and
@@ -121,81 +123,34 @@ Sector Crisis:  -30% revenue, +5% costs,  -15% assets
 
 ## Results
 
-### Altman Z-Score — Latest Year (2025)
+### Latest Year (2025)
 
-| Company | Z-Score | Zone | Trend |
-|---|---|---|---|
-| Ford (F) | 0.805 | Distress | Declining |
-| Boeing (BA) | 1.572 | Distress | Improving |
-| GE | 3.609 | Safe | Stable |
-| 3M (MMM) | 4.242 | Safe | Improving |
-| Caterpillar (CAT) | 5.618 | Safe | Declining |
-
-### Distress Probability Ranking (2025)
-
-| Rank | Company | Composite Score | Distress % | Assessment |
+| Company | Z-Score | Zone | Composite | Distress score |
 |---|---|---|---|---|
-| 1 | Ford | 35.1 | 81.6% | High Risk |
-| 2 | Boeing | 40.7 | 71.7% | High Risk |
-| 3 | GE | 64.4 | 19.1% | Low Risk |
-| 4 | 3M | 82.3 | 3.8% | Low Risk |
-| 5 | Caterpillar | 90.4 | 1.7% | Low Risk |
+| Ford | 0.791 | Distress | 27.1 | 90.8 |
+| Boeing | 1.397 | Distress | 32.7 | 84.9 |
+| GE | 3.531 | Safe | 62.1 | 22.9 |
+| Caterpillar | 4.278 | Safe | 79.4 | 5.0 |
+| 3M | 4.489 | Safe | 83.5 | 3.4 |
 
-### Monte Carlo Stress Results — Most Vulnerable Per Scenario
+### Stress Test (average change in median Z-Score across 3 scenarios)
 
-| Scenario | Most Vulnerable | Baseline Z | Stressed Z | Change |
-|---|---|---|---|---|
-| Recession | Boeing | 1.572 | 1.492 | -0.080 |
-| Rate Shock | Caterpillar | 5.618 | 5.607 | -0.011 |
-| Sector Crisis | Boeing | 1.572 | 1.455 | -0.117 |
-
-Boeing was the most vulnerable company overall with an average
-Z-Score change of -0.069 across all three scenarios.
+| Company | Average change |
+|---|---|
+| Ford | -0.25 |
+| Boeing | -0.21 |
+| Caterpillar | -0.19 |
+| 3M | -0.13 |
+| GE | -0.04 |
 
 ---
 
 ## Key Findings
 
-**1. Ford and Boeing are the only high-risk companies**
-Both have been in distress territory (Z < 1.81) across every
-year in the dataset. Ford's distress reflects the auto
-industry's capital-intensive structure and thin margins — a
-known limitation of applying the Altman model to automotive
-manufacturing. Boeing's distress is more specifically driven
-by operational failures — the 737 MAX crisis, COVID grounding
-of commercial aviation, and subsequent production quality
-issues — all visible in the model's year-over-year Z-Score
-deterioration.
-
-**2. GE shows a genuine financial recovery**
-GE was in the Grey Zone in 2022-2023, then crossed into the
-Safe Zone in 2024-2025. This maps directly to GE's documented
-restructuring — spinning off GE HealthCare in 2023 and GE
-Vernova in 2024, significantly cleaning up the balance sheet.
-The model captured a real corporate event without being
-explicitly programmed to know about it.
-
-**3. 3M's 2023 distress event was detected**
-3M's distress probability hit 89.9% in 2023 — the year its
-PFAS litigation settlements and Combat Arms earplug lawsuit
-payouts wiped out net income. By 2025 it recovered to 3.8%.
-The model correctly identified a temporary crisis rather than
-permanent deterioration.
-
-**4. Boeing is most vulnerable under all stress scenarios**
-Under the Sector Crisis scenario (30% revenue decline),
-Boeing's Z-Score drops from 1.572 to a median of 1.455, with
-the 1st percentile reaching 1.265 — deep in distress
-territory. Boeing is already so close to the distress boundary
-that any macro shock pushes it further from recovery rather
-than toward it.
-
-**5. Caterpillar is the benchmark healthy manufacturer**
-CAT's Z-Score stayed above 5.6 across all four years and
-above 5.1 even in the worst stress simulation. It serves as
-the clear upper benchmark — a financially robust manufacturer
-with strong asset efficiency and retained earnings relative
-to its asset base.
+1. **Ford and Boeing are in the distress zone** in every year from 2022 to 2025. For Ford, the Altman model may fit poorly because of its finance arm.
+2. **GE moved from Grey (2022-2023) to Safe (2024-2025)**, a period that included its spin-offs.
+3. **3M's score deteriorated sharply in 2023** (distress score 87.4) and recovered by 2025.
+4. **Ford is the most sensitive to stress**, with the largest average Z-Score decline.
 
 ---
 
@@ -239,7 +194,7 @@ Key SQL techniques used throughout:
 
 - Calibrate the logistic transformation against a historical
   dataset of actual corporate distress events to validate
-  the distress probability outputs
+  the distress score outputs
 - Add Conditional Z-Score analysis — what financial metric
   improvements would move Boeing from Distress to Grey Zone?
 - Extend to a multi-sector comparison using sector-adjusted

@@ -83,8 +83,7 @@ def get_latest_financials():
                 ON i.ticker = cs.ticker
                 AND i.year = cs.year
             WHERE b.total_assets > 0
-            GROUP BY i.ticker
-            HAVING MAX(i.year)
+              AND i.year = (SELECT MAX(year) FROM z_scores WHERE ticker = i.ticker)
             ORDER BY i.ticker
         """
     df = pd.read_sql_query(query,conn)

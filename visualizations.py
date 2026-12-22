@@ -279,8 +279,7 @@ def plot_monte_carlo_distribution():
         JOIN z_scores z
             ON i.ticker = z.ticker AND i.year = z.year
         WHERE b.total_assets > 0
-        GROUP BY i.ticker
-        HAVING MAX (i.year)
+          AND i.year = (SELECT MAX(year) FROM z_scores WHERE ticker = i.ticker)
         ORDER BY i.ticker
     """, conn)
     conn.close()
