@@ -166,7 +166,6 @@ Key SQL techniques used throughout:
 
 - Multi-table JOINs to combine financial statement data
 - CASE WHEN for safe division-by-zero handling
-- GROUP BY with HAVING MAX() for latest-year filtering
 - INSERT OR REPLACE for idempotent data loading
 
 ---
