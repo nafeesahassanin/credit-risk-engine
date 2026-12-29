@@ -149,7 +149,7 @@ Sector Crisis:  -30% revenue, +5% costs,  -15% assets
 
 1. **Ford and Boeing are in the distress zone** in every year from 2022 to 2025. For Ford, the Altman model may fit poorly because of its finance arm.
 2. **GE moved from Grey (2022-2023) to Safe (2024-2025)**, a period that included its spin-offs.
-3. **3M's score deteriorated sharply in 2023** (distress score 87.4) and recovered by 2025.
+3. **3M's score deteriorated sharply in 2023** (distress score 87.1) and recovered by 2025.
 4. **Ford is the most sensitive to stress**, with the largest average Z-Score decline.
 
 ---
