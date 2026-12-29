@@ -57,7 +57,7 @@ def save_chart(filename):
 # Chart 1: Z-Score Timeline
 def plot_zscore_timeline():
     """
-    Line chart shwoing each company's Altman Z-Score from 2021 to 2025.
+    Line chart shwoing each company's Altman Z-Score from 2022 to 2025.
     """
     conn = get_connection()
     df = pd.read_sql_query("""
@@ -92,7 +92,7 @@ def plot_zscore_timeline():
                else 7, alpha=0.05, color="green")
     ax.axhspan(1.81, 2.99, alpha=0.05, color="yellow")
     ax.axhspan(0, 1.81, alpha=0.05, color="red")
-    ax.set_title("Altman Z-Score Timeline - Manufacturing Companies (2021-2025)",
+    ax.set_title("Altman Z-Score Timeline - Manufacturing Companies (2022-2025)",
                  fontsize=13, fontweight="bold")
     ax.set_xlabel("Year", fontsize=10)
     ax.set_ylabel("Altman Z-Score", fontsize=10)
@@ -143,7 +143,7 @@ def plot_distress_heatmap():
                         fontsize=9, fontweight="bold",
                         color=text_color)
 
-    ax.set_title("Distress Probability Heatmap - All Companies (2021-2025)",
+    ax.set_title("Distress Probability Heatmap - All Companies (2022-2025)",
                  fontsize=13, fontweight="bold")
     ax.set_xlabel("Year", fontsize=10)
 

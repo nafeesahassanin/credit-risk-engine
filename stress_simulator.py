@@ -17,6 +17,9 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "database", "credit_risk.db")
 TICKERS = ["BA", "F", "GE", "MMM", "CAT"]
 
 NUM_SIMULATIONS = 10000
+# Share of operating costs that does not fall when revenue falls.
+# 0.0 = all costs are variable (the original assumption).
+FIXED_COST_SHARE = 0.0
 np.random.seed(42)
 
 SCENARIOS = {
@@ -122,7 +125,10 @@ def simulated_stressed_zscore(row,scenario, n_simulations):
     
     # Apply shock to base financial metrics
     stressed_revenue = row["revenue"] * (1 + revenue_shocks)
-    stressed_ebit = (1 + revenue_shocks) * (row["ebit"] - cost_shocks * (row["revenue"] - row["ebit"]))
+    base_costs = row["revenue"] - row["ebit"]
+    cost_scale = 1 + (1 - FIXED_COST_SHARE) * revenue_shocks
+    stressed_costs = base_costs * cost_scale * (1 + cost_shocks)
+    stressed_ebit = stressed_revenue - stressed_costs
     stressed_assets = row["total_assets"] * (1 + asset_shocks)
     stressed_working_capital = row["working_capital"] * (1 + revenue_shocks)
 

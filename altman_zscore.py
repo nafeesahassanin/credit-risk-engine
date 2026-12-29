@@ -155,7 +155,7 @@ def print_results(df):
     Prints a formatted table to Z-Score results
     """
     print("\n" + "="*75)
-    print("ALTMAN Z-SCORE RESULTS - MANUFACTURING COMPANIES (2021-2025)")
+    print("ALTMAN Z-SCORE RESULTS - MANUFACTURING COMPANIES (2022-2025)")
     print("=" * 75)
     print(f" Zones: Safe (Z > 2.99) | Grey (1.81 - 2.99) | Distress (Z < 1.81)")
     print("=" * 75)

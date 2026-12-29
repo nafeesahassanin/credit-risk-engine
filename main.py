@@ -39,7 +39,7 @@ def run_pipeline():
     print("\n"+"="*75)
     print(" PREDICTIVE CREDIT RISK ENGINE")
     print(" Manufacturing Sector Analysis - BA, F, GE, MMM, CAT")
-    print(" 2021-2025 | Altman Z-Score + Monte Carlo Stress Testing")
+    print(" 2022-2025 | Altman Z-Score + Monte Carlo Stress Testing")
     print("="*75)
 
     # Stage 1: Data Ingestion
@@ -87,18 +87,20 @@ def run_pipeline():
     print(f"\n Total runtime: {runtime:.2f} seconds")
     print(f" Database: database/credit_risk.db")
     print(f" Charts: charts/(5 files)")
-    print(f"\n Key Findings:")
-    print(f" - Ford and Boeing classified as High Risk")
-    print(f"   (distress probabilities: 81.6% and 71.5%)")
-    print(f" - GE shows recovery: Grey Zone in 2022-2023,")
-    print(f"   Safe Zone in 2024-2025")
-    print(f" - Boeing most vulnerable under stress")
-    print(f"   (average Z-Score change: -0.06 across all scenarios)")
-    print(f" - Caterpillar benchmark healthy manufacturer")
-    print(f"   (distress probability: 1.7%, Safe across all stress)")
-    print(f" - 3M 2023 distress event (89.9% probability)")
-    print(f"   captured by model - driven by PFAS litigation")
-    print()
+    print_findings(scoring_df, stress_df)
+
+def print_findings(scoring_df, stress_df):
+    """Prints key findings computed from this run's results."""
+    latest = scoring_df.sort_values("year").groupby("ticker").tail(1)
+    avg_change = stress_df.groupby("ticker")["z_change"].mean()
+    worst = avg_change.idxmin()
+
+    print("\n Key Findings:")
+    for row in latest.sort_values("distress_probability", ascending=False).itertuples():
+        print(f" - {row.ticker} ({row.year}): {row.zone} zone, "
+              f"distress score {row.distress_probability:.1f}")
+    print(f" - Most sensitive to stress: {worst} "
+          f"(average Z-Score change: {avg_change[worst]:+.3f})")
 
 # Run pipeline
 if __name__ == "__main__":

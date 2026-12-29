@@ -84,27 +84,13 @@ def safe_get(df, row_name):
 
 def safe_value(series, col):
     """
-    Safely retrieves a single value from a pandas Series.
-    
-    Parameters: 
-         series  : the row data
-         col     : the column (year) 
-    Returns:
-         The numeric value, or 0.0 if missing/unavaible.
+    Returns the numeric value for a year, or None if it is missing.
+    Missing values are stored as NULL instead of a misleading 0.
     """
-    try:
-        if series is None:
-            return 0.0
-        if col not in series.index:
-            return 0.0
-        val = series[col]
+    if series is None or col not in series.index or pd.isna(series[col]):
+        return None
+    return float(series[col])
 
-        if pd.isna(val):
-            return 0.0
-        return float(val)
-    except Exception: 
-        return 0.0
-    
 def pull_and_store_data():
     """
     Pulls financial data for all five companies
@@ -127,6 +113,23 @@ def pull_and_store_data():
 
             for col in income_stmt.columns:
                 year = col.year
+
+                required = {
+                    "Total Revenue": income_stmt, "EBIT": income_stmt, "Net Income": income_stmt,
+                    "Total Assets": balance_sht, "Current Assets": balance_sht,
+                    "Current Liabilities": balance_sht,
+                    "Total Liabilities Net Minority Interest": balance_sht,
+                    "Retained Earnings": balance_sht, "Stockholders Equity": balance_sht,
+                    "Operating Cash Flow": cash_flow, "Capital Expenditure": cash_flow,
+                }
+                missing = [name for name, df in required.items()
+                           if safe_value(safe_get(df, name), col) is None]
+                if missing or not market_cap:
+                    print(f" Skipping {ticker} {year}: missing {missing or 'market cap'}")
+                    # remove any old placeholder rows for this year
+                    for table in ("income_statement", "balance_sheet", "cash_flow", "market_data"):
+                        cursor.execute(f"DELETE FROM {table} WHERE ticker=? AND year=?", (ticker, year))
+                    continue
                 
                 # Income Statement
                 revenue = safe_value(safe_get(income_stmt, "Total Revenue"), col) or safe_value(safe_get(income_stmt, "Operating Revenue"), col)
