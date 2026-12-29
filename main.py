@@ -11,7 +11,6 @@ Pipeline:
 """
 # import modules
 import time
-import os
 
 from data_ingestion import (create_tables, pull_and_store_data, verify_data)
 from altman_zscore import (calculate_z_scores, store_z_scores, print_results, print_summary)
@@ -24,7 +23,7 @@ from scoring_model import print_summary as scoring_summary
 from stress_simulator import print_summary as stress_summary
 
 def print_header(title):
-    """Prints a clean section header to seperate pipeline stages."""
+    """Prints a clean section header to separate pipeline stages."""
     print("\n"+"="*75)
     print(f" {title}")
     print("="*75)
@@ -85,8 +84,8 @@ def run_pipeline():
     print(" PIPELINE COMPLETE")
     print("="*75)
     print(f"\n Total runtime: {runtime:.2f} seconds")
-    print(f" Database: database/credit_risk.db")
-    print(f" Charts: charts/(5 files)")
+    print(" Database: database/credit_risk.db")
+    print(" Charts: charts/(5 files)")
     print_findings(scoring_df, stress_df)
 
 def print_findings(scoring_df, stress_df):

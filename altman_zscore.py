@@ -1,7 +1,7 @@
 """
 altman_zscore.py
 
-Implements the Altman Z-Score model for predicting corportate 
+Implements the Altman Z-Score model for predicting corporate 
 financial distress across five manufacturing companies.
 
 Z-Score Interpretation:
@@ -39,7 +39,7 @@ def get_connection():
 
 def calculate_z_scores():
     """
-    Calculates the Altman Z-Score for each company for each year of avaiable data
+    Calculates the Altman Z-Score for each company for each year of available data
 
     X1 - Liquidity
     X2 - Profitability
@@ -139,7 +139,7 @@ def store_z_scores(df):
                    )
                 """)
     
-    # Insert each row the DataFrame into the database
+    # Insert each row of the DataFrame into the database
     for row in df.itertuples(index=False):
         cursor.execute("""
                        INSERT OR REPLACE INTO z_scores
@@ -152,12 +152,12 @@ def store_z_scores(df):
 
 def print_results(df):
     """
-    Prints a formatted table to Z-Score results
+    Prints a formatted table of Z-Score results
     """
     print("\n" + "="*75)
     print("ALTMAN Z-SCORE RESULTS - MANUFACTURING COMPANIES (2022-2025)")
     print("=" * 75)
-    print(f" Zones: Safe (Z > 2.99) | Grey (1.81 - 2.99) | Distress (Z < 1.81)")
+    print(" Zones: Safe (Z > 2.99) | Grey (1.81 - 2.99) | Distress (Z < 1.81)")
     print("=" * 75)
     
     # Loop through each company

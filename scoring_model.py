@@ -1,8 +1,8 @@
 """
 scoring_model.py
 
-Extends the Altman Z-Score with additional finanical metrics
-and converts the combined score into a probability of financial distress.
+Extends the Altman Z-Score with additional financial metrics
+and converts the combined score into a distress score.
 """
 
 # import modules
@@ -127,8 +127,10 @@ def calculate_composite_scores(df):
     """
     Combines the Altman Z-Score with extended metrics into a single
     composite financial health score from 0-100,
-    then converts that score to a distress probability.
+    then converts that score to a distress score.
     """
+    # Negative equity is high risk, not low debt
+    df.loc[df["shareholders_equity"] <= 0, "debt_to_equity"] = df["debt_to_equity"].max()
 
     df["altman_score"] = normalize_score(df["z_score"], higher_is_better=True)
     df["profitability_score"] = (
@@ -153,7 +155,7 @@ def calculate_composite_scores(df):
             WEIGHTS["efficiency"] * df["efficiency_score"]
     )
 
-    # Convert to distress probability
+    # Convert to distress score
     k = 0.1
     midpoint = 50
 
@@ -201,16 +203,16 @@ def print_results(df):
     in a formatted table.
     """
     print("\n" + "=" *75)
-    print("EXTENDED SCORING MODEL - COMPOSITE SCORES AND DISTRESS PROBABILITY")
+    print("EXTENDED SCORING MODEL - COMPOSITE SCORES AND DISTRESS SCORE")
     print("=" * 75)
     print(f"{'Ticker':<8}{'Year':<8}{'Altman':<10}{'Profit':<10}"
-          f"{'Liquid':<10}{'Effic':<10}{'Composite':<12}{'Distress %':<12}")
+          f"{'Liquid':<10}{'Effic':<10}{'Composite':<12}{'Distress':<12}")
     print(" " + "-" *70)
 
     for ticker in TICKERS:
         company_data = df[df["ticker"]== ticker]
         for _, row in company_data.iterrows():
-            dist_str = f"{row['distress_probability']:.1f}%"
+            dist_str = f"{row['distress_probability']:.1f}"
             print(f"{row['ticker']:<8}{int(row['year']):<8}"
                   f"{row['altman_score']:<10.1f}"
                   f"{row['profitability_score']:<10.1f}"
@@ -226,9 +228,9 @@ def print_summary(df):
     Prints the most recent year summary ranked by
     distress probability from highest to lowest risk.
     """
-    print("\n-----DISTRESS PROBABILITY RANKING (Latest Year)-----")
+    print("\n-----DISTRESS SCORE RANKING (Latest Year)-----")
     print(f"{'Rank':<6}{'Company':<10}{'Zone':<15}"
-          f"{'Composite':<12}{'Distress %':<12}{'Assessment':<15}")
+          f"{'Composite':<12}{'Distress':<12}{'Assessment':<15}")
     print(" " + "-" * 65)
 
     latest = df.sort_values("year", ascending=False).groupby("ticker").first().reset_index()
@@ -243,7 +245,7 @@ def print_summary(df):
         else: 
             assessment = "Low Risk"
         
-        dist_str = f"{prob:.1f}%"
+        dist_str = f"{prob:.1f}"
         comp_str = f"{row['composite_score']:.1f}"
 
         print(f"{rank:<6}{row['ticker']:<10}"

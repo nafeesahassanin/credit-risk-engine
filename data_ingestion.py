@@ -111,11 +111,16 @@ def pull_and_store_data():
             info = stock.info
             market_cap = info.get("marketCap", 0)
 
+            if not market_cap:
+                print(f" Skipping {ticker}: no market cap returned, keeping saved data")
+                continue
+            stored = 0
+
             for col in income_stmt.columns:
                 year = col.year
 
                 required = {
-                    "Total Revenue": income_stmt, "EBIT": income_stmt, "Net Income": income_stmt,
+                    "EBIT": income_stmt, "Net Income": income_stmt,
                     "Total Assets": balance_sht, "Current Assets": balance_sht,
                     "Current Liabilities": balance_sht,
                     "Total Liabilities Net Minority Interest": balance_sht,
@@ -124,8 +129,11 @@ def pull_and_store_data():
                 }
                 missing = [name for name, df in required.items()
                            if safe_value(safe_get(df, name), col) is None]
-                if missing or not market_cap:
-                    print(f" Skipping {ticker} {year}: missing {missing or 'market cap'}")
+                if (safe_value(safe_get(income_stmt, "Total Revenue"), col) is None
+                        and safe_value(safe_get(income_stmt, "Operating Revenue"), col) is None):
+                    missing.append("Revenue")
+                if missing:
+                    print(f" Skipping {ticker} {year}: missing {missing}")
                     # remove any old placeholder rows for this year
                     for table in ("income_statement", "balance_sheet", "cash_flow", "market_data"):
                         cursor.execute(f"DELETE FROM {table} WHERE ticker=? AND year=?", (ticker, year))
@@ -171,7 +179,8 @@ def pull_and_store_data():
                                INSERT OR REPLACE INTO market_data
                                VALUES(?,?,?)
                                """, (ticker, year, market_cap))
-            print(f" {ticker}: {len(income_stmt.columns)}"
+                stored += 1
+            print(f" {ticker}: {stored}"
                     f" years of data stored successfully")
             
         except Exception as e:

@@ -2,7 +2,7 @@
 stress_simulator.py
 
 Applied Monte Carlo macro stress scenarios to each company's 
-financial metrics to simulate how their distress probability would chance
+financial metrics to simulate how their distress probability would change
 under adverse economic conditions. 
 The macro scenarios simulate recession, rate shock, and sector crisis.
 """
@@ -98,15 +98,15 @@ def simulated_stressed_zscore(row,scenario, n_simulations):
     Runs a Monte Carlo simulation of the Altman Z-Score 
     under a given stress scenario for one company.
 
-    Paramters:
+    Parameters:
         row           : one company's financial data
-        scenario      : dictionary of shcok parameters
+        scenario      : dictionary of shock parameters
         n_simulations : number of Monte Carlo draws
 
     Returns:
         numpy array of 10,000 simulated stressed Z-Scores
     """
-    # Dram random shock from normal distributions
+    # Draw random shocks from normal distributions
     revenue_shocks = np.random.normal(
         scenario["revenue_shock"]["mean"],
         scenario["revenue_shock"]["std"],
@@ -132,7 +132,7 @@ def simulated_stressed_zscore(row,scenario, n_simulations):
     stressed_assets = row["total_assets"] * (1 + asset_shocks)
     stressed_working_capital = row["working_capital"] * (1 + revenue_shocks)
 
-    # Recalculate Altman Z-Score with streesed metrics
+    # Recalculate Altman Z-Score with stressed metrics
     X1 = np.where(stressed_assets != 0, stressed_working_capital / stressed_assets, 0)
     X2 = np.where(stressed_assets != 0, row["retained_earnings"] / stressed_assets, 0)
     X3 = np.where(stressed_assets != 0, stressed_ebit / stressed_assets, 0)
@@ -145,7 +145,7 @@ def simulated_stressed_zscore(row,scenario, n_simulations):
 def run_stress_scenarios():
     """
     Runs all the three stress scenarios for all five companies
-    and compiles the results into a summary DataFram
+    and compiles the results into a summary DataFrame
     """
     df = get_latest_financials()
     results = []
@@ -161,7 +161,7 @@ def run_stress_scenarios():
 
         print(f"\n{ticker} - Baseline Z-Score: "
               f"{baseline_z:.3f} | "
-              f"Baseline Distress: {baseline_prob:.1f}%")
+              f"Baseline Distress: {baseline_prob:.1f}")
         print(f"{'Scenario':<20}{'Median Z':<12}"
               f"{'P5 Z':<12}{'P1 Z':<12}"
               f"{'Zone':<12}{'Change':<12}")

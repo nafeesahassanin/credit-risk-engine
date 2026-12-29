@@ -5,9 +5,9 @@ Creates all charts for the Credit Risk Engine project.
 
 Charts produced:
 1. Altman Z-Score timeline
-2. Distress probabiltiy heatmap
-3. Compoiste score radar chart
-4. Stress test comparisom
+2. Distress score heatmap
+3. Composite score radar chart
+4. Stress test comparison
 5. Monte Carlo Distribution
 """
 
@@ -16,7 +16,6 @@ import sqlite3
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 import os
 
 # Configuration
@@ -57,7 +56,7 @@ def save_chart(filename):
 # Chart 1: Z-Score Timeline
 def plot_zscore_timeline():
     """
-    Line chart shwoing each company's Altman Z-Score from 2022 to 2025.
+    Line chart showing each company's Altman Z-Score from 2022 to 2025.
     """
     conn = get_connection()
     df = pd.read_sql_query("""
@@ -103,10 +102,10 @@ def plot_zscore_timeline():
     plt.tight_layout()
     save_chart("1_zscore_timeline.png")
 
-# Chart 2: Distress Probability Heatmap
+# Chart 2: Distress Score Heatmap
 def plot_distress_heatmap():
     """
-    Heatmap showing distress probability 
+    Heatmap showing distress score 
     for every company across every year.
     """
     conn = get_connection()
@@ -125,7 +124,7 @@ def plot_distress_heatmap():
                    aspect="auto", vmin=0, vmax=100)
     
     cbar = plt.colorbar(im, ax=ax)
-    cbar.set_label("Distress Probability (%)", fontsize=10)
+    cbar.set_label("Distress Score (0-100)", fontsize=10)
 
     ax.set_xticks(range(len(pivot.columns)))
     ax.set_xticklabels(pivot.columns.astype(int), fontsize=10)
@@ -138,12 +137,12 @@ def plot_distress_heatmap():
             value = pivot.values[i,j]
             if not np.isnan(value):
                 text_color = "white" if value > 60 else "black"
-                ax.text(j, i, f"{value:.1f}%",
+                ax.text(j, i, f"{value:.1f}",
                         ha = "center", va="center",
                         fontsize=9, fontweight="bold",
                         color=text_color)
 
-    ax.set_title("Distress Probability Heatmap - All Companies (2022-2025)",
+    ax.set_title("Distress Score Heatmap - All Companies (2022-2025)",
                  fontsize=13, fontweight="bold")
     ax.set_xlabel("Year", fontsize=10)
 
@@ -218,8 +217,6 @@ def plot_stress_comparison():
 
     scenarios = df["scenario"].unique()
     x = np.arange(len(TICKERS))
-    width = 0.2
-    offsets = [-1.5, -0.5, 0.5, 1.5]
     fig, ax = plt.subplots(figsize = (14,7))
 
     baseline = df.groupby("ticker")["baseline_z"].first()
@@ -244,7 +241,7 @@ def plot_stress_comparison():
                label="Distress threshold (1.81)")
     ax.set_title("Baseline vs Stressed Z-Scores - All Scenarios",
                  fontsize=13, fontweight="bold")
-    ax.set_xlabel("Comapny", fontsize=10)
+    ax.set_xlabel("Company", fontsize=10)
     ax.set_ylabel("Altman Z-Score", fontsize=10)
     ax.set_xticks(x)
     ax.set_xticklabels([COMPANY_NAMES[t] for t in TICKERS],
