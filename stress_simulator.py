@@ -18,8 +18,16 @@ TICKERS = ["BA", "F", "GE", "MMM", "CAT"]
 
 NUM_SIMULATIONS = 10000
 # Share of operating costs that does not fall when revenue falls.
-# 0.0 = all costs are variable (the original assumption).
-FIXED_COST_SHARE = 0.0
+# 0.0 = all costs are variable. 0.3 is an assumption, not an estimate.
+FIXED_COST_SHARE = 0.3
+
+# Assumed correlations. Order: revenue, cost, asset, equity shocks.
+# A positive cost shock is bad, so it correlates negatively with the others.
+CORRELATION = np.array([
+    [ 1.0, -0.3,  0.5,  0.5],
+    [-0.3,  1.0, -0.3, -0.4],
+    [ 0.5, -0.3,  1.0,  0.5],
+    [ 0.5, -0.4,  0.5,  1.0]])
 np.random.seed(42)
 
 SCENARIOS = {
@@ -27,18 +35,21 @@ SCENARIOS = {
         "revenue_shock": {"mean": -0.20, "std": 0.05},
         "cost_shock": {"mean": 0.10, "std": 0.03},
         "asset_shock": {"mean": -0.10, "std": 0.03},
+        "equity_shock": {"mean": -0.30, "std": 0.10},
         "description": " 20% revenue decline, 10% cost increase"
     },
     "Rate Shock": {
         "revenue_shock": {"mean": -0.05, "std": 0.02},
         "cost_shock": {"mean": 0.15, "std": 0.04},
         "asset_shock": {"mean": -0.05, "std": 0.02},
+        "equity_shock": {"mean": -0.20, "std": 0.08},
         "description": " 5% revenue decline, 15% cost increase"
     },
     "Sector Crisis": {
         "revenue_shock": {"mean": -0.30, "std": 0.08},
         "cost_shock": {"mean": 0.05, "std": 0.02},
         "asset_shock": {"mean": -0.15, "std": 0.05},
+        "equity_shock": {"mean": -0.40, "std": 0.12},
         "description": " 30% revenue decline, 5% cost increase"
     }
 }
@@ -106,37 +117,34 @@ def simulated_stressed_zscore(row,scenario, n_simulations):
     Returns:
         numpy array of 10,000 simulated stressed Z-Scores
     """
-    # Draw random shocks from normal distributions
-    revenue_shocks = np.random.normal(
-        scenario["revenue_shock"]["mean"],
-        scenario["revenue_shock"]["std"],
-        n_simulations
-        )
-    cost_shocks = np.random.normal(
-        scenario["cost_shock"]["mean"],
-        scenario["cost_shock"]["std"],
-        n_simulations
-        )
-    asset_shocks = np.random.normal(
-        scenario["asset_shock"]["mean"],
-        scenario["asset_shock"]["std"],
-        n_simulations
-        )
-    
+    # Draw correlated normal shocks
+    names = ["revenue_shock", "cost_shock", "asset_shock", "equity_shock"]
+    means = [scenario[n]["mean"] for n in names]
+    stds = [scenario[n]["std"] for n in names]
+    covariance = np.outer(stds, stds) * CORRELATION
+    revenue_shocks, cost_shocks, asset_shocks, equity_shocks = (
+        np.random.multivariate_normal(means, covariance, n_simulations).T)
+
     # Apply shock to base financial metrics
     stressed_revenue = row["revenue"] * (1 + revenue_shocks)
     base_costs = row["revenue"] - row["ebit"]
     cost_scale = 1 + (1 - FIXED_COST_SHARE) * revenue_shocks
     stressed_costs = base_costs * cost_scale * (1 + cost_shocks)
     stressed_ebit = stressed_revenue - stressed_costs
-    stressed_assets = row["total_assets"] * (1 + asset_shocks)
-    stressed_working_capital = row["working_capital"] * (1 + revenue_shocks)
+    # Lost earnings and asset write-downs reduce assets, retained earnings
+    # and (for earnings) working capital. Liabilities are held constant.
+    ebit_change = stressed_ebit - row["ebit"]
+    writedown = row["total_assets"] * asset_shocks
+    stressed_assets = row["total_assets"] + writedown + ebit_change
+    stressed_retained = row["retained_earnings"] + writedown + ebit_change
+    stressed_working_capital = row["working_capital"] + ebit_change
+    stressed_market_cap = row["market_cap"] * np.maximum(1 + equity_shocks, 0)
 
     # Recalculate Altman Z-Score with stressed metrics
     X1 = np.where(stressed_assets != 0, stressed_working_capital / stressed_assets, 0)
-    X2 = np.where(stressed_assets != 0, row["retained_earnings"] / stressed_assets, 0)
+    X2 = np.where(stressed_assets != 0, stressed_retained / stressed_assets, 0)
     X3 = np.where(stressed_assets != 0, stressed_ebit / stressed_assets, 0)
-    X4 = np.where(row["total_liabilities"] != 0, row["market_cap"] / row["total_liabilities"], 0)
+    X4 = np.where(row["total_liabilities"] != 0, stressed_market_cap / row["total_liabilities"], 0)
     X5 = np.where(stressed_assets != 0, stressed_revenue / stressed_assets, 0)
 
     stressed_z_scores = (1.2*X1 + 1.4*X2 + 3.3*X3 + 0.6*X4 + 1.0*X5)
