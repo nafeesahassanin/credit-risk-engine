@@ -108,16 +108,18 @@ map to low distress scores and vice versa.
 
 For each of three macro scenarios, draws 10,000 random shock
 values from normal distributions.
-Operating costs move with revenue before the cost shock applies.
+30% of operating costs are held fixed. Shocks to revenue, costs, assets
+and equity value are correlated. Losses and write-downs reduce retained
+earnings.
 The scenario sizes are
 assumptions set by judgment. The model applies them to each company's financial
 metrics, and recalculates the Altman Z-Score for each
 simulation. Reports the median (P50), severe (P5), and
 extreme tail (P1) outcomes.
 
-Recession:      -20% revenue, +10% costs, -10% assets
-Rate Shock:     -5% revenue,  +15% costs, -5% assets
-Sector Crisis:  -30% revenue, +5% costs,  -15% assets
+Recession:      -20% revenue, +10% costs, -10% assets, -30% equity value
+Rate Shock:     -5% revenue,  +15% costs, -5% assets, -20% equity value
+Sector Crisis:  -30% revenue, +5% costs,  -15% assets, -40% equity value
 
 ---
 
@@ -127,21 +129,26 @@ Sector Crisis:  -30% revenue, +5% costs,  -15% assets
 
 | Company | Z-Score | Zone | Composite | Distress score |
 |---|---|---|---|---|
-| Ford | 0.791 | Distress | 30.1 | 88.0 |
-| Boeing | 1.399 | Distress | 32.7 | 84.9 |
-| GE | 3.587 | Safe | 65.7 | 17.2 |
-| Caterpillar | 4.295 | Safe | 82.8 | 3.6 |
-| 3M | 4.527 | Safe | 86.7 | 2.5 |
+| Ford | 0.790 | Distress | 30.1 | 88.0 |
+| Boeing | 1.391 | Distress | 32.8 | 84.8 |
+| GE | 3.485 | Safe | 65.2 | 17.9 |
+| Caterpillar | 4.229 | Safe | 82.8 | 3.6 |
+| 3M | 4.493 | Safe | 87.0 | 2.4 |
 
 ### Stress Test (average change in median Z-Score across 3 scenarios)
 
 | Company | Average change |
 |---|---|
-| Ford | -0.25 |
-| Boeing | -0.21 |
-| Caterpillar | -0.19 |
-| 3M | -0.13 |
-| GE | -0.04 |
+| Caterpillar | -1.15 |
+| 3M | -0.91 |
+| GE | -0.90 |
+| Ford | -0.87 |
+| Boeing | -0.79 |
+
+### Weight Sensitivity
+Varying each composite weight by up to 50% (then rescaling) left the
+top three unchanged. Ford and Boeing swapped places in about 18% of
+trials. Run it with `python sensitivity.py`.
 
 ---
 
@@ -150,7 +157,7 @@ Sector Crisis:  -30% revenue, +5% costs,  -15% assets
 1. **Ford and Boeing are in the distress zone** in every year from 2022 to 2025. For Ford, the Altman model may fit poorly because of its finance arm.
 2. **GE moved from Grey (2022-2023) to Safe (2024-2025)**, a period that included its spin-offs.
 3. **3M's score deteriorated sharply in 2023** (distress score 83.8) and recovered by 2025.
-4. **Ford is the most sensitive to stress**, with the largest average Z-Score decline.
+4. **Caterpillar has the largest average Z-Score decline under stress**, but Ford and Boeing remain the weakest in absolute terms.
 
 ---
 
@@ -180,11 +187,9 @@ Key SQL techniques used throughout:
 - Market cap (X4) uses current rather than historical values,
   introducing some look-ahead bias in historical year
   calculations
-- Monte Carlo scenarios assume shocks are normally distributed
-  and independent across variables — real macro shocks are
-  often correlated and fat-tailed
-- The stress test treats all operating costs as variable by default,
-  and shrinking assets can raise some ratios
+- Stress shocks are assumed normally distributed, which may understate
+  extreme events
+- Shock sizes, correlations and the fixed-cost share are set by judgment
 - Years with negative equity (Boeing 2022-2024) are given the
   highest debt-to-equity in the sample
 - The logistic transformation weights and composite score

@@ -24,3 +24,13 @@ def weight_sensitivity(scores, base=BASE, spread=0.5, n=5000, seed=42):
         "worst_rank": ranks.max(axis=1),
         "pct_unchanged": ranks.eq(base_rank, axis=0).mean(axis=1) * 100,
     }).sort_values("base_rank")
+
+
+if __name__ == "__main__":
+    from scoring_model import calculate_extended_metrics, calculate_composite_scores
+
+    df = calculate_composite_scores(calculate_extended_metrics())
+    latest = df[df["year"] == df.groupby("ticker")["year"].transform("max")].set_index("ticker")
+    scores = latest[[f"{c}_score" for c in BASE]]
+    scores.columns = list(BASE)
+    print(weight_sensitivity(scores).round(1))
