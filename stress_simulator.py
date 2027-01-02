@@ -143,9 +143,11 @@ def simulated_stressed_zscore(row,scenario, n_simulations):
     # Recalculate Altman Z-Score with stressed metrics
     X1 = np.where(stressed_assets != 0, stressed_working_capital / stressed_assets, 0)
     X2 = np.where(stressed_assets != 0, stressed_retained / stressed_assets, 0)
-    X3 = np.where(stressed_assets != 0, stressed_ebit / stressed_assets, 0)
+    # Sales and EBIT are measured against starting assets, so a write-down
+    # cannot make the company look more productive
+    X3 = stressed_ebit / row["total_assets"]
     X4 = np.where(row["total_liabilities"] != 0, stressed_market_cap / row["total_liabilities"], 0)
-    X5 = np.where(stressed_assets != 0, stressed_revenue / stressed_assets, 0)
+    X5 = stressed_revenue / row["total_assets"]
 
     stressed_z_scores = (1.2*X1 + 1.4*X2 + 3.3*X3 + 0.6*X4 + 1.0*X5)
     return stressed_z_scores

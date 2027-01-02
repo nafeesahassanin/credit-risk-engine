@@ -38,36 +38,14 @@ def calculate_extended_metrics():
             i. ticker,
             i.year,
             
-            -- Profitability metrics
-            CASE WHEN i.revenue != 0
-                THEN i.net_income / i.revenue
-                ELSE 0 END AS net_profit_margin,
-            
-            -- Return on Assets
-            CASE WHEN b.total_assets != 0
-                THEN i.net_income / b.total_assets
-                ELSE 0 END AS return_on_assets,
+            -- A zero denominator gives NULL (missing), never a misleading 0
+            i.net_income / NULLIF(i.revenue, 0) AS net_profit_margin,
+            i.net_income / NULLIF(b.total_assets, 0) AS return_on_assets,
+            b.current_assets / NULLIF(b.current_liabilities, 0) AS current_ratio,
+            c.free_cash_flow / NULLIF(i.revenue, 0) AS fcf_margin,
+            i.revenue / NULLIF(b.total_assets, 0) AS asset_turnover,
+            b.total_liabilities / NULLIF(b.shareholders_equity, 0) AS debt_to_equity,
 
-            -- Liquidity metrics
-            CASE WHEN b.current_liabilities != 0
-                THEN b.current_assets / b.current_liabilities
-                ELSE 0 END AS current_ratio,
-            
-            -- Free Cash Flow Margin
-            CASE WHEN i.revenue != 0
-                THEN c.free_cash_flow / i.revenue
-                ELSE 0 END AS fcf_margin,
-
-            -- Efficiency metris
-            CASE WHEN b.total_assets != 0
-                THEN i.revenue / b.total_assets
-                ELSE 0 END AS asset_turnover,
-
-            -- Debt to Equity
-            CASE WHEN b.shareholders_equity != 0
-                THEN b.total_liabilities / b.shareholders_equity
-                ELSE 0 END AS debt_to_equity,
-            
             -- Raw values needed for scoring
             i.revenue,
             i.net_income,
@@ -89,7 +67,6 @@ def calculate_extended_metrics():
             ON i.ticker = z.ticker
             AND i.year = z.year
         WHERE b.total_assets > 0
-        GROUP BY i.ticker, i.year
         ORDER BY i.ticker, i.year DESC
     """
     df = pd.read_sql_query(query,conn)
@@ -113,8 +90,8 @@ def normalize_score(series, higher_is_better=True):
     max_val = series.max()
 
     if max_val == min_val:
-        return pd.Series([50.0] * len(series),
-                         index=series.index)
+        # Identical values score 50; missing values stay missing
+        return series.where(series.isna(), 50.0).astype(float)
     
     normalized = (series - min_val) / (max_val - min_val) *100
 
@@ -123,30 +100,36 @@ def normalize_score(series, higher_is_better=True):
     
     return normalized
 
-def calculate_composite_scores(df):
+def calculate_composite_scores(df, normalize=normalize_score):
     """
     Combines the Altman Z-Score with extended metrics into a single
     composite financial health score from 0-100,
     then converts that score to a distress score.
     """
-    # Negative equity is high risk, not low debt
-    df.loc[df["shareholders_equity"] <= 0, "debt_to_equity"] = df["debt_to_equity"].max()
+    df = df.copy()  # do not change the caller's data
 
-    df["altman_score"] = normalize_score(df["z_score"], higher_is_better=True)
+    # Debt-to-equity is meaningless with zero or negative equity, so those
+    # rows are left out of the scaling and given the worst leverage score
+    no_equity = df["shareholders_equity"] <= 0
+    leverage_score = normalize(df["debt_to_equity"].mask(no_equity),
+                               higher_is_better=False)
+    leverage_score = leverage_score.mask(no_equity, 0.0)
+
+    df["altman_score"] = normalize(df["z_score"], higher_is_better=True)
     df["profitability_score"] = (
-        normalize_score(df["net_profit_margin"],
-                        higher_is_better=True) * 0.5 + 
-        normalize_score(df["return_on_assets"], higher_is_better=True) *0.5
+        normalize(df["net_profit_margin"], higher_is_better=True) * 0.5 +
+        normalize(df["return_on_assets"], higher_is_better=True) * 0.5
     )
     df["liquidity_score"] = (
-        normalize_score(df["current_ratio"], higher_is_better=True) * 0.5 +
-        normalize_score(df["fcf_margin"], higher_is_better=True) *0.5
+        normalize(df["current_ratio"], higher_is_better=True) * 0.5 +
+        normalize(df["fcf_margin"], higher_is_better=True) * 0.5
     )
-    df["efficiency_score"]=(
-        normalize_score(df["asset_turnover"], higher_is_better=True) * 0.6 +
-        normalize_score(df["debt_to_equity"], higher_is_better=False) * 0.4)
+    # "Efficiency" also includes leverage (debt-to-equity)
+    df["efficiency_score"] = (
+        normalize(df["asset_turnover"], higher_is_better=True) * 0.6 +
+        leverage_score * 0.4
+    )
 
-    
     # Calculate weighted composite score
     df["composite_score"] = (
             WEIGHTS["altman"] * df["altman_score"] +
@@ -233,7 +216,7 @@ def print_summary(df):
           f"{'Composite':<12}{'Distress':<12}{'Assessment':<15}")
     print(" " + "-" * 65)
 
-    latest = df.sort_values("year", ascending=False).groupby("ticker").first().reset_index()
+    latest = df.sort_values("year").groupby("ticker").tail(1)
     latest = latest.sort_values("distress_probability", ascending=False)
 
     for rank, (_,row) in enumerate(latest.iterrows(),1):

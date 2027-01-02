@@ -123,6 +123,29 @@ Sector Crisis:  -30% revenue, +5% costs,  -15% assets, -40% equity value
 
 ---
 
+### Methodology Notes
+- All metrics are scaled across all companies and years together, so adding
+  data can change earlier scores.
+- Higher is better for every metric except debt-to-equity. Zero or negative
+  equity receives the worst leverage score.
+- The efficiency score also includes leverage (60% asset turnover, 40%
+  debt-to-equity).
+- In the stress test, sales and EBIT are divided by starting total assets so
+  that write-downs cannot raise the Z-Score. Balance sheet ratios use
+  stressed assets.
+
+---
+
+## Tests
+
+    python -m unittest discover tests -v
+
+The tests cover metric direction, edge cases, the Z-Score formula, stress
+shocks and the weight sensitivity function. They check that the code behaves
+as intended, not that the model predicts defaults.
+
+---
+
 ## Results
 
 ### Latest Year (2025)
@@ -139,11 +162,17 @@ Sector Crisis:  -30% revenue, +5% costs,  -15% assets, -40% equity value
 
 | Company | Average change |
 |---|---|
-| Caterpillar | -1.15 |
-| 3M | -0.91 |
-| GE | -0.90 |
-| Ford | -0.87 |
-| Boeing | -0.79 |
+| Caterpillar | -1.30 |
+| 3M | -1.07 |
+| GE | -0.97 |
+| Ford | -0.90 |
+| Boeing | -0.86 |
+
+### Normalization Sensitivity
+Latest-year rankings were compared under min-max, percentile rank,
+winsorized min-max, z-score and median/IQR scaling. Rank correlation with
+min-max was 0.9 to 1.0. The only changes were swaps between neighbors
+(3M and Caterpillar, Boeing and Ford). Run `python normalization_test.py`.
 
 ### Weight Sensitivity
 Varying each composite weight by up to 50% (then rescaling) left the
@@ -179,6 +208,10 @@ Key SQL techniques used throughout:
 
 ## Limitations
 
+- The sample is five companies, so rankings and correlations are descriptive.
+  The model has not been validated against actual default outcomes.
+- The composite score partly double counts: the Z-Score already includes
+  liquidity, profitability and efficiency ratios.
 - The Altman Z-Score was calibrated on US manufacturing firms
   from the 1960s. Ford's persistent distress classification
   reflects a known limitation of the model for
